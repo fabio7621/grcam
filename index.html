@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GR 風格相機</title>
+<meta name="theme-color" content="#0f0f0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GR 相機">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===================== 相機 ===================== -->
+<section class="screen" id="cam" aria-label="相機">
+  <header class="cbar">
+    <button class="ic" id="bFlash" aria-label="閃光燈"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><em id="flashTxt">關</em></button>
+    <button class="ic" id="bTimer" aria-label="定時拍照"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><em id="timerTxt">關</em></button>
+    <button class="ic" id="bRatio" aria-label="畫面比例"><b class="num" id="ratioTxt">3:2</b></button>
+    <button class="ic" id="bHist" aria-label="直方圖" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20v-5M9 20V9M13 20v-8M17 20V5M21 20v-3"/></svg></button>
+    <button class="ic" id="bGrid" aria-label="構圖線" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
+    <button class="ic" id="bSet" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+
+  <div class="vf" id="vf">
+    <canvas id="view" aria-label="即時預覽"></canvas>
+    <div class="grid3" id="grid3" hidden></div>
+    <canvas class="hist" id="hist" width="160" height="72" aria-hidden="true"></canvas>
+    <span class="chip num" id="info">28mm · 3:2</span>
+    <a class="chip" id="credit" href="https://github.com/RuinDig/Ikebukuro-Tokyo-2024" target="_blank" rel="noopener">範例 © <u>Yuki Uchida · CC BY 4.0</u></a>
+    <div class="rec num" id="rec" hidden>● 00:00</div>
+    <div class="count num" id="count" hidden>3</div>
+    <button class="focal num" id="bFocal" aria-label="焦段：點一下循環，點兩下跳 120mm，長按看全部"><b id="focalTxt">28</b><small>mm</small></button>
+    <div class="fmenu" id="fmenu" hidden role="menu" aria-label="所有焦段"></div>
+  </div>
+
+  <div class="ctrl">
+    <div class="ev">
+      <label for="sEv">曝光</label>
+      <input type="range" id="sEv" min="-20" max="20" step="1" aria-describedby="evHint">
+      <output class="num" id="oEv">±0.0</output>
+      <span class="sr" id="evHint">點兩下歸零</span>
+    </div>
+    <div class="fstrip" id="fstrip" role="toolbar" aria-label="影像風格"></div>
+    <div class="modes" role="tablist" aria-label="拍攝模式">
+      <button role="tab" data-m="photo">照片</button><button role="tab" data-m="video">錄影</button><button role="tab" data-m="tl">縮時</button>
+    </div>
+    <div class="shutterRow">
+      <button class="thumb" id="bLib" aria-label="開啟相簿"><i id="libThumb"></i></button>
+      <button class="shutter" id="shoot" aria-label="快門"><b></b></button>
+      <button class="round" id="bSrc" aria-label="鏡頭與照片來源"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 相簿 ===================== -->
+<section class="screen" id="lib" hidden aria-label="相簿">
+  <header class="tbar">
+    <button class="tb" data-go="cam">‹ 相機</button>
+    <h2>相簿 <span class="num" id="libCount"></span></h2>
+    <button class="tb" id="bImport">匯入</button>
+  </header>
+  <div class="seg rate" id="libFilter">
+    <button data-r="0" aria-pressed="true">全部</button><button data-r="1">★1 以上</button><button data-r="3">★3 以上</button><button data-r="5">★5</button>
+  </div>
+  <div class="grid" id="libGrid"></div>
+  <p class="empty" id="libEmpty">還沒有照片。回相機按快門，或按右上「匯入」。</p>
+</section>
+
+<!-- ===================== 修圖 ===================== -->
+<section class="screen" id="edit" hidden aria-label="修圖">
+  <header class="tbar">
+    <button class="tb" data-go="lib">‹ 相簿</button>
+    <div class="stars" id="stars" role="radiogroup" aria-label="評分"></div>
+    <button class="tb strong" id="bExport">輸出</button>
+  </header>
+  <div class="stage" id="stage">
+    <canvas id="ecv" aria-label="修圖預覽"></canvas>
+    <video id="evid" controls playsinline hidden></video>
+    <div class="cropbox" id="cropbox" hidden><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div>
+    <canvas class="hist" id="ehist" width="160" height="72" aria-hidden="true"></canvas>
+    <span class="chip" id="ehint">按住看原圖</span>
+  </div>
+  <div class="panel" id="panel"></div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="修圖工具">
+    <button role="tab" data-t="style">風格</button><button role="tab" data-t="adj">調整</button><button role="tab" data-t="curve">曲線</button><button role="tab" data-t="hsl">HSL</button><button role="tab" data-t="fx">效果</button><button role="tab" data-t="crop">裁切</button><button role="tab" data-t="frame">外框</button>
+  </nav>
+</section>
+
+<!-- ===================== 抽屜 ===================== -->
+<div class="scrim" id="scrim" hidden></div>
+
+<section class="sheet" id="srcSheet" hidden aria-label="鏡頭與照片來源">
+  <h3>鏡頭與照片 <button class="x" data-close>關閉</button></h3>
+  <button class="opt" id="oCam"><strong>開即時鏡頭</strong><small>邊看濾鏡邊拍。Claude 內的預覽會擋相機，放到自己的 https 網址就能用。</small></button>
+  <button class="opt" id="oFlip"><strong>切換前後鏡頭</strong><small>前鏡頭的閃光燈會用白色螢幕補光。</small></button>
+  <button class="opt" id="oShot"><strong>用手機相機拍一張</strong><small>開系統相機，拍完直接存進相簿並套用目前風格。</small></button>
+  <button class="opt" id="oPick"><strong>從手機相簿匯入</strong><small>可以一次選多張，會讀取拍攝參數給資訊框用。</small></button>
+  <button class="opt" id="oDemo"><strong>改用範例照片</strong><small>池袋西一番街，用來試風格和快門。</small></button>
+  <p class="msg" id="msg"></p>
+</section>
+
+<section class="sheet" id="setSheet" hidden aria-label="設定">
+  <h3>設定 <button class="x" data-close>完成</button></h3>
+  <div class="row2"><span>輸出格式</span><div class="seg" id="segFmt"><button data-v="jpg">JPG 直出</button><button data-v="png">PNG 無損</button></div></div>
+  <p class="note">瀏覽器拿不到感光元件的 RAW 資料。PNG 是無損輸出、檔案大，但沒有 RAW 的寬容度。</p>
+  <div class="sl"><label for="sQ">JPG 品質</label><input type="range" id="sQ" min="70" max="100"><output class="num" id="oQ"></output></div>
+  <div class="row2"><span>輸出尺寸</span><div class="seg" id="segSize"><button data-v="orig">原始</button><button data-v="2048">長邊 2048</button></div></div>
+  <div class="row2"><span>縮時間隔</span><div class="seg" id="segTl"><button data-v="0.5">0.5 秒</button><button data-v="1">1 秒</button><button data-v="2">2 秒</button><button data-v="5">5 秒</button></div></div>
+  <label class="tg"><input type="checkbox" id="cHaptic"> 震動回饋（轉風格、換焦段時）</label>
+  <label class="tg"><input type="checkbox" id="cDbl"> 焦段點兩下跳 120mm（常誤觸可以關掉）</label>
+  <label class="tg"><input type="checkbox" id="cAuto"> 打開網頁就自動開相機</label>
+  <details><summary>一按就開相機（加到主畫面）</summary>
+    <p class="note">iPhone：用 Safari 開這頁 → 分享 → 加入主畫面。Android：Chrome 選單 → 加到主畫面。從主畫面打開會直接進相機。網址後面加 <code>#shoot</code> 也會直接開相機。</p></details>
+  <details><summary>已知限制</summary>
+    <ul class="note">
+      <li>快門延遲：這裡直接抓取景畫面當下那一格，延遲比手機系統相機短，但定時與閃光會多等一下。</li>
+      <li>超廣角 13mm 要看手機瀏覽器有沒有開放超廣角鏡頭；拿不到時會停在 24mm。</li>
+      <li>長焦是數位裁切，200mm（約 8 倍）畫質會明顯下降。</li>
+      <li>沒有景深運算（人像模式）。</li>
+      <li>iPhone 的震動回饋只在 Safari 18 之後有效；Android 用系統震動。</li>
+    </ul></details>
+</section>
+
+<section class="sheet" id="expSheet" hidden aria-label="輸出">
+  <h3>輸出 <button class="x" data-close>關閉</button></h3>
+  <button class="opt" id="xMain"><strong id="xMainT">下載 JPG</strong><small id="xMainS">套用風格、調整與外框。</small></button>
+  <button class="opt" id="xAlt"><strong id="xAltT">下載 PNG（無損）</strong><small>檔案較大。</small></button>
+  <button class="opt" id="xOrig"><strong>下載原圖</strong><small>沒有套任何風格與調整的版本。</small></button>
+  <button class="opt" id="xShare" hidden><strong>分享…</strong><small>傳到 LINE、IG 或其他 App。</small></button>
+  <button class="opt danger" id="xDel"><strong>刪除這張</strong><small id="xDelS">從這個網頁的相簿移除。</small></button>
+  <p class="msg" id="xMsg"></p>
+</section>
+
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fPick" accept="image/*" multiple hidden>
+<video id="vid" playsinline muted hidden></video>
+<div id="flash"></div>
+<div id="busy" hidden><span id="busyTxt">處理中…</span></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<label id="hapt" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+
+<script src="app.js"></script>
+</body>
+</html>
