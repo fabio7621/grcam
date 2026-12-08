@@ -20,7 +20,7 @@ function persist(key,val){try{localStorage.setItem(key,JSON.stringify(val))}catc
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 const ctx2d=c=>c.getContext('2d',{willReadFrequently:true});
 
-const S=store('grcam2',{style:'hicon',ev:0,ratio:'3:2',focal:28,flash:'off',timer:0,hist:true,grid:false,haptic:true,dbl:true,auto:false,direct:false,fmt:'jpg',q:92,size:'orig',tl:1,mode:'photo'});
+const S=store('grcam2',{style:'hicon',ev:0,ratio:'3:2',focal:28,flash:'off',timer:0,hist:true,grid:false,haptic:true,dbl:true,auto:false,direct:false,fmt:'jpg',q:92,size:'orig',tl:1,mode:'photo',fav:[]});
 const saveS=()=>persist('grcam2',S);
 const RATIOS=['3:2','4:3','1:1','16:9'];
 const FOCALS=[13,18,24,28,35,50,75,90,120,200];
@@ -363,13 +363,36 @@ function thumbsFrom(el,img,sw,sh,base){
   el.querySelectorAll('.fi').forEach(b=>{const cv=b.querySelector('canvas'),P=Object.assign(clone(base||DEF_P),styleParams(b.dataset.id));P.grain=P.grain==='none'?'none':P.grain;
     cv.getContext('2d').putImageData(new ImageData(proc(I,T,T,P,0),T,T),0,0)})}
 function stripThumbs(){const [sw,sh]=srcDims();if(sw)thumbsFrom($('#fstrip'),srcEl(),sw,sh,Object.assign(clone(DEF_P),{ev:S.ev/10}))}
-function pickStyle(id,scroll=true){if(id===S.style)return;S.style=id;saveS();buildLiveP();markStrip($('#fstrip'),id,scroll);buzz();updInfo()}
-function stepStyle(d){const l=styles(),i=l.findIndex(s=>s.id===S.style);pickStyle(l[(i+d+l.length)%l.length].id)}
+function pickStyle(id,scroll=true){if(id===S.style)return;S.style=id;saveS();buildLiveP();markStrip($('#fstrip'),id,scroll);markDial(true);flashName();buzz();updInfo()}
+function stepStyle(d){const l=dialList(),i=l.findIndex(s=>s.id===S.style);pickStyle(l[(i+d+l.length)%l.length].id)}
+/* 風格轉盤（手機）：常用的排前面，長按加入／移出常用 */
+const favs=()=>Array.isArray(S.fav)?S.fav:[];
+function dialList(){const l=styles(),f=favs();return[...l.filter(s=>f.includes(s.id)),...l.filter(s=>!f.includes(s.id))]}
+function buildDial(){const f=favs();$('#dial').innerHTML=dialList().map(s=>`<button class="di" role="option" data-id="${s.id}" aria-selected="${s.id===S.style}">${f.includes(s.id)?'★ ':''}${esc(s.n)}</button>`).join('');markDial(false)}
+function markDial(smooth){$$('#dial .di').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===S.style));if($('#dial').hidden)return;const b=$(`#dial .di[data-id="${S.style}"]`);if(b)b.scrollIntoView({inline:'center',block:'nearest',behavior:smooth?'smooth':'auto'})}
+function openDial(on){const d=$('#dial');d.hidden=!on;$('#spill').setAttribute('aria-expanded',on);if(on){$('#evpop').hidden=true;$('#bEv').setAttribute('aria-expanded',false);$('#fmenu').hidden=true;markDial(false)}}
+let nameT=0;
+function flashName(sub){const el=$('#sname');$('#snameT').textContent=styleName(S.style);$('#snameS').textContent=sub||'';el.classList.add('on');clearTimeout(nameT);nameT=setTimeout(()=>el.classList.remove('on'),sub?1800:900)}
+(()=>{let lp=0,lpFired=false;const d=$('#dial');
+  d.addEventListener('pointerdown',e=>{const b=e.target.closest('.di');if(!b)return;lpFired=false;clearTimeout(lp);lp=setTimeout(()=>{lpFired=true;const id=b.dataset.id,f=favs().slice(),i=f.indexOf(id);i<0?f.push(id):f.splice(i,1);S.fav=f;saveS();buildDial();buzz();toast(i<0?`「${styleName(id)}」加入常用，排到最前面`:`「${styleName(id)}」移出常用`)},500)});
+  ['pointerup','pointerleave','pointercancel'].forEach(t=>d.addEventListener(t,()=>clearTimeout(lp)));
+  d.addEventListener('scroll',()=>clearTimeout(lp),{passive:true});
+  d.addEventListener('contextmenu',e=>e.preventDefault());
+  d.addEventListener('click',e=>{const b=e.target.closest('.di');if(!b||lpFired){lpFired=false;return}pickStyle(b.dataset.id)})})();
+$('#spill').addEventListener('click',()=>{openDial($('#dial').hidden);buzz()});
+$('#sPrev').addEventListener('click',()=>stepStyle(-1));
+$('#sNext').addEventListener('click',()=>stepStyle(1));
+/* 曝光：點頂列的數字才展開，停 3 秒自動收起 */
+let evT=0;
+function openEv(on){$('#evpop').hidden=!on;$('#bEv').setAttribute('aria-expanded',on);if(on){openDial(false);armEv()}}
+function armEv(){clearTimeout(evT);evT=setTimeout(()=>openEv(false),3000)}
+$('#bEv').addEventListener('click',()=>{openEv($('#evpop').hidden);buzz()});
 
 /* 頂列：閃光、定時、比例、直方圖、構圖線 */
 function updInfo(){
   const [sw,sh]=srcDims();const r=sw&&sh>sw&&S.ratio!=='1:1'?S.ratio.split(':').reverse().join(':'):S.ratio;
-  $('#info').textContent=`${styleName(S.style)} · ${S.focal}mm · ${r}`;
+  $('#info').textContent=`${S.focal}mm · ${r}`;$('#spillName').textContent=styleName(S.style);
+  const evs=(S.ev>0?'+':S.ev<0?'':'±')+(S.ev/10).toFixed(1);$('#evTxt').textContent=evs;$('#bEv').classList.toggle('on',S.ev!==0);
   $('#focalTxt').textContent=S.focal;$('#ratioTxt').textContent=r;
   $('#flashTxt').textContent={off:'關',on:'開',torch:'常亮'}[S.flash];$('#bFlash').classList.toggle('on',S.flash!=='off');
   $('#timerTxt').textContent=S.timer?S.timer+'s':'關';$('#bTimer').classList.toggle('on',!!S.timer);
@@ -387,15 +410,15 @@ $('#bRatio').addEventListener('click',()=>{S.ratio=RATIOS[(RATIOS.indexOf(S.rati
 $('#bHist').addEventListener('click',()=>{S.hist=!S.hist;saveS();updInfo()});
 $('#bGrid').addEventListener('click',()=>{S.grid=!S.grid;saveS();updInfo()});
 $('#bSet').addEventListener('click',()=>{syncSettings();openSheet('setSheet')});
-$('#sEv').addEventListener('input',e=>{S.ev=+e.target.value;saveS();buildLiveP();updInfo()});
-dblReset($('#sEv'),()=>{S.ev=0;saveS();buildLiveP();updInfo()});
+$('#sEv').addEventListener('input',e=>{S.ev=+e.target.value;saveS();buildLiveP();updInfo();armEv()});
+dblReset($('#sEv'),()=>{S.ev=0;saveS();buildLiveP();updInfo();armEv()});
 $('#oEv').addEventListener('dblclick',()=>{S.ev=0;saveS();buildLiveP();updInfo()});
 $$('.modes button').forEach(b=>b.addEventListener('click',()=>{if(recState)return;S.mode=b.dataset.m;saveS();updInfo();buzz();
   if(S.mode!=='photo'&&!live)toast(S.mode==='video'?'錄影要先開即時鏡頭（右下角按鈕）':'縮時要先開即時鏡頭（右下角按鈕）')}));
 /* 左右滑取景窗換風格 */
 let swX=null;
-vf.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,.fmenu'))return;swX=[e.clientX,e.clientY,performance.now()]});
-vf.addEventListener('pointerup',e=>{if(!swX)return;const dx=e.clientX-swX[0],dy=e.clientY-swX[1];swX=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)stepStyle(dx<0?1:-1);else $('#fmenu').hidden=true});
+vf.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,.fmenu,.dial,.evpop'))return;swX=[e.clientX,e.clientY,performance.now()]});
+vf.addEventListener('pointerup',e=>{if(!swX)return;const dx=e.clientX-swX[0],dy=e.clientY-swX[1];swX=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)stepStyle(dx<0?1:-1);else{$('#fmenu').hidden=true;openDial(false);openEv(false)}});
 
 /* 焦段：點一下循環、點兩下跳 120／13、長按看全部 */
 let fLast=0,fPress=0,fLong=false;
@@ -411,7 +434,7 @@ bF.addEventListener('click',()=>{
 function openFocalMenu(){
   const m=$('#fmenu');
   m.innerHTML=FOCALS.map(f=>`<button role="menuitemradio" data-f="${f}" aria-checked="${f===S.focal}" class="num">${f}</button>`).join('');
-  m.hidden=false}
+  openDial(false);openEv(false);m.hidden=false}
 $('#fmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setFocal(+b.dataset.f);$('#fmenu').hidden=true});
 async function setFocal(f){
   if(f<24){
@@ -613,7 +636,7 @@ const PANELS={
     const G=E.geo;if(G){const c=canvas(G.width,G.height);c.getContext('2d').putImageData(G,0,0);thumbsFrom(st,c,G.width,G.height,Object.assign(clone(DEF_P),{ev:E.P.ev}))}
     add(p,slider('強度',0,100,1,()=>E.P.k,v=>{E.P.k=v;changed()},v=>v+'%',100));
     add(p,note('存成自訂後，相機和修圖的風格列都會多一個「自訂」，會記住風格、調整、曲線、HSL 和效果。'));
-    add(p,btnRow([1,2,3].map(i=>[`存成自訂 ${i}`,()=>{const c={};COLOR_KEYS.forEach(k=>c[k]=clone(E.P[k]));c.label=styleName(E.P.f)+(E.P.con||E.P.sat||E.P.hsl||E.P.curve.m?' + 調整':'');CUSTOM['c'+i]=c;persist('grcam-custom',CUSTOM);E.P.sid='c'+i;E.P.label='自訂 '+i;buildStrip($('#fstrip'),()=>S.style,pickStyle);stripThumbs();setTab('style');toast(`已存成自訂 ${i}`);buzz()}])))},
+    add(p,btnRow([1,2,3].map(i=>[`存成自訂 ${i}`,()=>{const c={};COLOR_KEYS.forEach(k=>c[k]=clone(E.P[k]));c.label=styleName(E.P.f)+(E.P.con||E.P.sat||E.P.hsl||E.P.curve.m?' + 調整':'');CUSTOM['c'+i]=c;persist('grcam-custom',CUSTOM);E.P.sid='c'+i;E.P.label='自訂 '+i;buildStrip($('#fstrip'),()=>S.style,pickStyle);buildDial();stripThumbs();setTab('style');toast(`已存成自訂 ${i}`);buzz()}])))},
   adj(p){
     const P=E.P,ss=[
       slider('曝光',-20,20,1,()=>Math.round(P.ev*10),v=>{P.ev=v/10;changed()},v=>(v>0?'+':'')+(v/10).toFixed(1)),
@@ -753,8 +776,9 @@ document.addEventListener('keydown',e=>{
 /* ---------- 13 啟動 ---------- */
 (async()=>{
   if(!styles().some(s=>s.id===S.style))S.style='hicon';
-  buildLiveP();buildStrip($('#fstrip'),()=>S.style,pickStyle);updInfo();
+  buildLiveP();buildStrip($('#fstrip'),()=>S.style,pickStyle);buildDial();updInfo();
   sample.onload=()=>{camDirty=true;updInfo();stripThumbs();markStrip($('#fstrip'),S.style,true)};
+  setTimeout(()=>flashName('左右滑動畫面換風格'),600);
   sample.src='sample.jpg';loopStart();
   await DB.open();PHOTOS=(await DB.all()).sort((a,b)=>b.t-a.t);updLibThumb();
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;

@@ -30,22 +30,18 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .hist{position:absolute;left:10px;top:10px;width:120px;height:54px;border-radius:8px;background:rgba(0,0,0,.5);pointer-events:none}
 .chip{position:absolute;font-size:13px;background:rgba(0,0,0,.6);padding:3px 10px;border-radius:99px;white-space:nowrap}
 #info{top:10px;right:10px;pointer-events:none}
-#credit{bottom:10px;left:10px;color:var(--ink);text-decoration:none;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
+#credit{top:72px;left:10px;color:var(--ink);text-decoration:none;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
 #credit u{text-decoration-color:var(--mute)}
 .rec{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;font-size:15px;padding:2px 12px;border-radius:8px}
 .count{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:700;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.6);pointer-events:none}
-.focal{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.6);display:grid;place-content:center;line-height:1;touch-action:manipulation}
+.focal{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.6);display:grid;place-content:center;line-height:1;touch-action:manipulation}
 .focal b{font-size:20px;color:#ffd54a}.focal small{font-size:11px;color:var(--mute)}
-.fmenu{position:absolute;left:50%;bottom:108px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;background:rgba(20,20,19,.92);border-radius:14px;max-width:calc(100% - 20px);overflow-x:auto;box-shadow:0 0 0 1px var(--line)}
+.fmenu{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;background:rgba(20,20,19,.92);border-radius:14px;max-width:calc(100% - 20px);overflow-x:auto;box-shadow:0 0 0 1px var(--line)}
 .fmenu button{min-width:48px;height:44px;border:0;border-radius:10px;background:transparent;font-size:16px}
 .fmenu button[aria-checked=true]{background:var(--ink);color:#111}
 .fmenu button:disabled{opacity:.35}
 
 .ctrl{display:grid;gap:6px;padding:8px 0 calc(8px + var(--safe-b))}
-.ev{display:grid;grid-template-columns:auto minmax(0,1fr) 3.4em;gap:10px;align-items:center;padding:0 18px;font-size:14px}
-.ev label{color:var(--mute)}
-.ev input{width:100%;height:32px;accent-color:#ffd54a}
-.ev output{text-align:right;color:#ffd54a}
 .fstrip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 16px;scrollbar-width:none}
 .fstrip::-webkit-scrollbar{display:none}
 .fi{flex:none;width:62px;scroll-snap-align:center;display:grid;gap:5px;justify-items:center;background:none;border:0;padding:3px 0}
@@ -66,6 +62,29 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .shutter.video b{background:var(--acc)}
 .shutter.tl b{background:#ffd54a}
 .shutter.busy b{border-radius:8px;transform:scale(.5)}
+
+/* 風格：收起來的膠囊 + 展開的文字轉盤 + 換風格時的大字 */
+.pillRow{display:flex;align-items:center;justify-content:center;gap:4px}
+.spill{min-height:42px;max-width:70%;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--panel);display:flex;gap:8px;align-items:baseline;white-space:nowrap}
+.spill b{color:var(--acc);font-size:16px;overflow:hidden;text-overflow:ellipsis}
+.spill small{color:var(--mute);font-size:13px}
+.spill[aria-expanded=true]{border-color:var(--acc)}
+.arw{width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--mute);font-size:26px;line-height:1}
+.dial{position:absolute;left:0;right:0;bottom:80px;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 12px;scrollbar-width:none}
+.dial::-webkit-scrollbar{display:none}
+.di{flex:none;scroll-snap-align:center;min-height:40px;padding:0 14px;border-radius:99px;border:0;background:rgba(10,10,9,.72);color:#ddd;font-size:14px;white-space:nowrap;-webkit-touch-callout:none}
+.di[aria-selected=true]{background:var(--ink);color:#111;font-weight:700}
+.sname{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:4px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+.sname b{font-size:28px;font-weight:700;color:#fff}
+.sname small{font-size:14px;color:#eee}
+.sname.on{opacity:1}
+.evpop{position:absolute;left:10px;right:10px;bottom:80px;display:grid;grid-template-columns:auto minmax(0,1fr) 3.4em;gap:10px;align-items:center;padding:4px 14px;border-radius:14px;background:rgba(10,10,9,.72);font-size:14px}
+.evpop label{color:var(--mute)}
+.evpop input{width:100%;height:36px;accent-color:#ffd54a}
+.evpop output{text-align:right;color:#ffd54a}
+.evb{font-size:13px!important;border:0!important;padding:0!important}
+@media(max-width:899px){.ctrl .fstrip{display:none}}
+@media(min-width:900px){.pillRow{display:none}}
 
 /* ---------- 共用頂列 ---------- */
 .tbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 10px}

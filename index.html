@@ -25,6 +25,7 @@
     <button class="ic" id="bRatio" aria-label="畫面比例"><b class="num" id="ratioTxt">3:2</b></button>
     <button class="ic" id="bHist" aria-label="直方圖" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20v-5M9 20V9M13 20v-8M17 20V5M21 20v-3"/></svg></button>
     <button class="ic" id="bGrid" aria-label="構圖線" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
+    <button class="ic" id="bEv" aria-label="曝光補償" aria-expanded="false"><b class="num evb" id="evTxt">±0.0</b></button>
     <button class="ic" id="bSet" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
 
@@ -38,16 +39,23 @@
     <div class="count num" id="count" hidden>3</div>
     <button class="focal num" id="bFocal" aria-label="焦段：點一下循環，點兩下跳 120mm，長按看全部"><b id="focalTxt">28</b><small>mm</small></button>
     <div class="fmenu" id="fmenu" hidden role="menu" aria-label="所有焦段"></div>
-  </div>
-
-  <div class="ctrl">
-    <div class="ev">
+    <div class="sname" id="sname" aria-hidden="true"><b id="snameT"></b><small id="snameS"></small></div>
+    <div class="dial" id="dial" hidden role="listbox" aria-label="影像風格（長按加入常用）"></div>
+    <div class="evpop" id="evpop" hidden>
       <label for="sEv">曝光</label>
       <input type="range" id="sEv" min="-20" max="20" step="1" aria-describedby="evHint">
       <output class="num" id="oEv">±0.0</output>
       <span class="sr" id="evHint">點兩下歸零</span>
     </div>
+  </div>
+
+  <div class="ctrl">
     <div class="fstrip" id="fstrip" role="toolbar" aria-label="影像風格"></div>
+    <div class="pillRow">
+      <button class="arw" id="sPrev" aria-label="上一個風格">‹</button>
+      <button class="spill" id="spill" aria-expanded="false" aria-controls="dial"><b id="spillName">高對比黑白</b><small>風格</small></button>
+      <button class="arw" id="sNext" aria-label="下一個風格">›</button>
+    </div>
     <div class="modes" role="tablist" aria-label="拍攝模式">
       <button role="tab" data-m="photo">照片</button><button role="tab" data-m="video">錄影</button><button role="tab" data-m="tl">縮時</button>
     </div>
