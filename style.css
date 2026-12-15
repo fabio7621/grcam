@@ -3,7 +3,9 @@
    PICTURE: 取景窗／修圖預覽吃掉剩下的高度，所有按鈕都在下方拇指能按到的地方
    COLOUR and TYPE: 霧黑機身 #0f0f0e、暖白字、訊號紅標出目前選擇；Noto Sans TC + Archivo Narrow 數字
    LAYOUT: 手機一屏不捲動；寬螢幕時取景窗在左、操作在右 */
-:root{color-scheme:dark;--bg:#0f0f0e;--panel:#1b1b19;--p2:#242421;--line:#34332f;--ink:#ece8e1;--mute:#a39e95;--acc:#ff3b3b;--safe-b:env(safe-area-inset-bottom);--safe-t:env(safe-area-inset-top)}
+:root{color-scheme:dark;--bg:#0f0f0e;--panel:#1b1b19;--p2:#242421;--line:#34332f;--ink:#ece8e1;--mute:#a39e95;--acc:#ff3b3b;--safe-b:env(safe-area-inset-bottom);--safe-t:env(safe-area-inset-top);--safe-l:env(safe-area-inset-left);--safe-r:env(safe-area-inset-right);
+  /* --r：頁面沒跟著轉（鎖定直向）但手機橫拿時，圖示反向轉正的角度，由 app.js 依陀螺儀設定 */
+  --r:0deg;--rt:transform .3s cubic-bezier(.3,.7,.3,1)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
@@ -20,42 +22,51 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 /* ---------- 相機 ---------- */
 .cbar{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;gap:2px}
 .ic{position:relative;min-width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;color:var(--ink);padding:0 6px}
-.ic em{position:absolute;right:0;bottom:4px;font-style:normal;font-size:11px;line-height:1;background:var(--panel);padding:1px 3px;border-radius:4px}
+.ic>*{transform:rotate(var(--r));transition:var(--rt)}
+/* 狀態小字只在「開」的時候出現；關閉時靠灰色圖示表達，不再每顆都掛一個「關」 */
+.ic em{position:absolute;right:-2px;bottom:2px;font-style:normal;font-size:10px;font-weight:700;line-height:1;background:#ffd54a;color:#111;padding:2px 3px;border-radius:4px}
+.ic em:empty{display:none}
+#bFlash:not(.on),#bTimer:not(.on){color:var(--mute)}
 .ic b{font-size:16px;border:1.6px solid currentColor;border-radius:5px;padding:0 5px;line-height:1.35}
 .ic[aria-pressed=false]{color:var(--mute)}
 .ic.on{color:#ffd54a}
 .vf{position:relative;flex:1;min-height:0;margin:0 8px;background:#000;border-radius:16px;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 .vf canvas#view{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .grid3{position:absolute;pointer-events:none;background:linear-gradient(90deg,transparent calc(33.33% - .5px),rgba(255,255,255,.32) 0 calc(33.33% + .5px),transparent 0 calc(66.66% - .5px),rgba(255,255,255,.32) 0 calc(66.66% + .5px),transparent 0),linear-gradient(transparent calc(33.33% - .5px),rgba(255,255,255,.32) 0 calc(33.33% + .5px),transparent 0 calc(66.66% - .5px),rgba(255,255,255,.32) 0 calc(66.66% + .5px),transparent 0)}
-.hist{position:absolute;left:10px;top:10px;width:120px;height:54px;border-radius:8px;background:rgba(0,0,0,.5);pointer-events:none}
+.hist{position:absolute;left:10px;top:10px;width:100px;height:45px;border-radius:8px;background:rgba(0,0,0,.5);pointer-events:none}
 .chip{position:absolute;font-size:13px;background:rgba(0,0,0,.6);padding:3px 10px;border-radius:99px;white-space:nowrap}
 #info{top:10px;right:10px;pointer-events:none}
-#credit{top:72px;left:10px;color:var(--ink);text-decoration:none;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
-#credit u{text-decoration-color:var(--mute)}
+/* 範例照片的授權標示：移到左下角、縮小，不跟直方圖疊在畫面上方 */
+#credit{left:10px;bottom:14px;font-size:11px;line-height:1.35;padding:4px 9px;border-radius:10px;color:var(--mute);text-decoration:none;white-space:normal;max-width:calc(50% - 44px)}
+#credit u{color:var(--ink);text-decoration-color:var(--mute);white-space:nowrap}
 .rec{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;font-size:15px;padding:2px 12px;border-radius:8px}
-.count{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:700;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.6);pointer-events:none}
-.focal{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.6);display:grid;place-content:center;line-height:1;touch-action:manipulation}
+.count{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:700;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.6);pointer-events:none;transform:rotate(var(--r))}
+.focal{position:absolute;left:50%;bottom:14px;transform:translateX(-50%) rotate(var(--r));transition:var(--rt);width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.6);display:grid;place-content:center;line-height:1;touch-action:manipulation}
 .focal b{font-size:20px;color:#ffd54a}.focal small{font-size:11px;color:var(--mute)}
 .fmenu{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;background:rgba(20,20,19,.92);border-radius:14px;max-width:calc(100% - 20px);overflow-x:auto;box-shadow:0 0 0 1px var(--line)}
 .fmenu button{min-width:48px;height:44px;border:0;border-radius:10px;background:transparent;font-size:16px}
 .fmenu button[aria-checked=true]{background:var(--ink);color:#111}
 .fmenu button:disabled{opacity:.35}
 
-.ctrl{display:grid;gap:6px;padding:8px 0 calc(8px + var(--safe-b))}
-.fstrip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 16px;scrollbar-width:none}
+/* 控制區：上面一塊「選擇區」（固定高度，平常放風格膠囊＋模式，展開時換成風格縮圖列，所以版面不會跳），下面快門列 */
+.ctrl{display:grid;gap:10px;padding:10px 0 calc(12px + var(--safe-b))}
+.pick{position:relative;height:96px;display:grid;align-content:center;justify-items:center;gap:8px}
+.fstrip{position:relative;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 16px;scrollbar-width:none;justify-self:stretch;-webkit-touch-callout:none}
 .fstrip::-webkit-scrollbar{display:none}
-.fi{flex:none;width:62px;scroll-snap-align:center;display:grid;gap:5px;justify-items:center;background:none;border:0;padding:3px 0}
+.fi{flex:none;width:64px;scroll-snap-align:center;display:grid;gap:6px;justify-items:center;background:none;border:0;padding:3px 0;-webkit-touch-callout:none}
 .fi canvas{width:54px;height:54px;border-radius:13px;background:#222;outline:2px solid transparent;outline-offset:3px;transition:transform .15s}
-.fi span{font-size:13px;line-height:1.15;color:var(--mute);white-space:nowrap}
-.fi[aria-pressed=true] canvas{outline-color:var(--acc);transform:scale(1.07)}
+.fi span{font-size:12px;line-height:1.2;color:var(--mute);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.fi[aria-pressed=true] canvas{outline-color:var(--acc);transform:scale(1.06)}
 .fi[aria-pressed=true] span{color:var(--ink);font-weight:700}
+.fclose{flex:none;align-self:start;width:44px;height:54px;margin-top:3px;border-radius:13px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;color:var(--mute)}
 .modes{display:flex;justify-content:center;gap:4px}
-.modes button{border:0;background:none;min-height:34px;padding:0 14px;font-size:15px;color:var(--mute);border-radius:99px}
+.modes button{border:0;background:none;min-height:36px;padding:0 14px;font-size:15px;color:var(--mute);border-radius:99px}
 .modes button[aria-selected=true]{color:#ffd54a;font-weight:700}
-.shutterRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:2px 26px 0}
-.thumb{justify-self:start;width:54px;height:54px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0;overflow:hidden}
+.shutterRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 28px}
+.thumb{justify-self:start;width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0;overflow:hidden;transform:rotate(var(--r));transition:var(--rt)}
 .thumb i{display:block;width:100%;height:100%;background:center/cover no-repeat}
-.round{justify-self:end;width:54px;height:54px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center}
+.round{justify-self:end;width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center}
+.round svg{transform:rotate(var(--r));transition:var(--rt)}
 .shutter{width:80px;height:80px;border-radius:50%;border:4px solid var(--ink);background:transparent;padding:5px}
 .shutter b{display:block;width:100%;height:100%;border-radius:50%;background:var(--ink);transition:transform .12s,background .15s,border-radius .2s}
 .shutter:active b{transform:scale(.86)}
@@ -63,28 +74,26 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .shutter.tl b{background:#ffd54a}
 .shutter.busy b{border-radius:8px;transform:scale(.5)}
 
-/* 風格：收起來的膠囊 + 展開的文字轉盤 + 換風格時的大字 */
-.pillRow{display:flex;align-items:center;justify-content:center;gap:4px}
-.spill{min-height:42px;max-width:70%;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--panel);display:flex;gap:8px;align-items:baseline;white-space:nowrap}
-.spill b{color:var(--acc);font-size:16px;overflow:hidden;text-overflow:ellipsis}
-.spill small{color:var(--mute);font-size:13px}
-.spill[aria-expanded=true]{border-color:var(--acc)}
-.arw{width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--mute);font-size:26px;line-height:1}
-.dial{position:absolute;left:0;right:0;bottom:80px;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 12px;scrollbar-width:none}
-.dial::-webkit-scrollbar{display:none}
-.di{flex:none;scroll-snap-align:center;min-height:40px;padding:0 14px;border-radius:99px;border:0;background:rgba(10,10,9,.72);color:#ddd;font-size:14px;white-space:nowrap;-webkit-touch-callout:none}
-.di[aria-selected=true]{background:var(--ink);color:#111;font-weight:700}
-.sname{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:4px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;text-shadow:0 2px 14px rgba(0,0,0,.7)}
-.sname b{font-size:28px;font-weight:700;color:#fff}
-.sname small{font-size:14px;color:#eee}
+/* 風格膠囊：圖示＋名稱＋展開箭頭，文字垂直置中 */
+.spill{height:40px;max-width:calc(100% - 48px);padding:0 12px 0 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);display:inline-flex;gap:8px;align-items:center;white-space:nowrap;line-height:1}
+.spill svg{width:18px;height:18px;flex:none;color:var(--mute)}
+.spill b{color:var(--ink);font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.spill .car{width:16px;height:16px}
+.spill:active{background:var(--p2)}
+/* 手機：一次只出現一種選擇器 */
+.ctrl:not(.picking) .fstrip{display:none}
+.ctrl.picking .spill,.ctrl.picking .modes{display:none}
+/* 換風格時取景窗中央的大字：加半透明底，壓在亮部也看得清楚 */
+.sname{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(var(--r));display:grid;justify-items:center;gap:2px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;padding:10px 20px;border-radius:16px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);max-width:calc(100% - 40px)}
+.sname b{font-size:24px;line-height:1.25;font-weight:700;color:#fff;letter-spacing:.04em}
+.sname small{font-size:13px;line-height:1.4;color:#ddd}
+.sname small:empty{display:none}
 .sname.on{opacity:1}
 .evpop{position:absolute;left:10px;right:10px;bottom:80px;display:grid;grid-template-columns:auto minmax(0,1fr) 3.4em;gap:10px;align-items:center;padding:4px 14px;border-radius:14px;background:rgba(10,10,9,.72);font-size:14px}
 .evpop label{color:var(--mute)}
 .evpop input{width:100%;height:36px;accent-color:#ffd54a}
 .evpop output{text-align:right;color:#ffd54a}
 .evb{font-size:13px!important;border:0!important;padding:0!important}
-@media(max-width:899px){.ctrl .fstrip{display:none}}
-@media(min-width:900px){.pillRow{display:none}}
 
 /* ---------- 共用頂列 ---------- */
 .tbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 10px}
@@ -137,7 +146,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .swatches{display:flex;gap:8px;flex-wrap:wrap}
 .swatches button{width:36px;height:36px;border-radius:50%;border:2px solid transparent;padding:0}
 .swatches button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--bg) inset}
-.fstrip.ed{padding:2px 0}
+.fstrip.ed{padding:4px 2px;min-height:96px;overflow-y:hidden}
 
 /* ---------- 抽屜 ---------- */
 .scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5)}
@@ -161,18 +170,69 @@ details{font-size:15px}summary{min-height:40px;display:flex;align-items:center;c
 .toast{position:fixed;left:50%;top:calc(64px + var(--safe-t));transform:translateX(-50%);z-index:80;background:rgba(30,30,28,.96);padding:8px 16px;border-radius:99px;font-size:14px;box-shadow:0 0 0 1px var(--line);max-width:calc(100% - 32px);text-align:center}
 #hapt{position:fixed;left:-100px;top:0;opacity:0;pointer-events:none}
 
-/* ---------- 寬螢幕 ---------- */
-@media(min-width:900px){
+/* ---------- 寬螢幕（平板、桌機）：取景窗在左、操作在右 ----------
+   要同時夠寬「又夠高」，橫拿的手機（寬 900 以上但很矮）走下面的手機橫向版面 */
+@media(min-width:900px) and (min-height:600px){
   #cam{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr);gap:0 14px;padding:0 14px 14px}
   #cam .cbar{grid-column:1 / -1}
   #cam .vf{margin:0}
   #cam .ctrl{background:var(--panel);border-radius:16px;align-content:center;padding:18px 0}
-  .fstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+  #cam .pick{height:auto;gap:14px}
+  #cam .spill,#cam .fclose{display:none}
+  #cam .fstrip,.ctrl:not(.picking) .fstrip{display:grid}
+  .ctrl.picking .modes{display:flex}
+  .fstrip{grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
   .fi{width:auto}.fi canvas{width:100%;height:auto;aspect-ratio:1}
-  #edit{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr) auto;gap:0 14px;padding:0 14px 14px}
+}
+@media(min-width:900px) and (min-height:600px),(orientation:landscape) and (max-height:599px) and (min-width:560px){
+  #edit{display:grid;grid-template-columns:minmax(0,1fr) min(380px,46vw);grid-template-rows:auto minmax(0,1fr) auto;gap:0 14px;padding:0 max(14px,var(--safe-r)) 14px max(14px,var(--safe-l))}
   #edit .tbar{grid-column:1 / -1}
   #edit .stage{grid-row:2 / span 2;margin:0}
   #edit .panel{height:auto;background:var(--panel);border-radius:16px 16px 0 0;padding:16px}
   #edit .tabs{grid-column:2;background:var(--panel);border-radius:0 0 16px 16px}#edit .tabs button{flex:1 1 0;padding:0 4px}
-  #edit .fstrip.ed{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #edit .fstrip.ed{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+  #edit .fstrip.ed .fi{width:auto}#edit .fstrip.ed .fi canvas{width:100%;height:auto;aspect-ratio:1}
+}
+@media(orientation:landscape) and (max-height:599px){
+  #lib{padding-left:var(--safe-l);padding-right:var(--safe-r)}
+  #edit .tbar{padding-top:4px;padding-bottom:4px}
+  #edit .panel{padding:12px}
+  #edit .tabs{padding-bottom:6px}#edit .tabs button{font-size:14px}
+}
+
+/* ---------- 手機橫拿 ----------
+   做法跟手機內建相機一樣：快門留在手機「實體底部」那一側（拇指原本的位置），
+   取景窗吃掉中間，頂列變成另一側的直欄。
+   data-side=r：手機逆時針轉（頂端朝左），底部在右邊；data-side=l 反過來 */
+@media(orientation:landscape) and (max-height:599px){
+  #cam{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);gap:0 10px;padding:8px max(10px,var(--safe-r)) max(8px,var(--safe-b)) max(10px,var(--safe-l))}
+  #cam .cbar{grid-column:1;grid-row:1;flex-direction:column;justify-content:space-between;padding:0;gap:0}
+  #cam .vf{grid-column:2;grid-row:1;margin:0}
+  #cam .ctrl{grid-column:3;grid-row:1;grid-template-columns:auto auto;grid-template-rows:minmax(0,1fr);gap:6px;padding:0;align-items:stretch}
+  #cam .pick{height:auto;width:88px;align-content:center;gap:16px;min-height:0}
+  #cam .fstrip{flex-direction:column;align-items:center;overflow:hidden auto;height:100%;padding:8px 0;scroll-snap-type:y proximity;gap:8px}
+  #cam .fi{width:72px}
+  #cam .fclose{width:54px;height:36px;margin:0;align-self:center}
+  #cam .spill{flex-direction:column;height:auto;width:84px;max-width:none;padding:10px 6px;gap:6px;border-radius:18px;white-space:normal;text-align:center}
+  #cam .spill b{font-size:14px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+  #cam .spill .car{display:none}
+  #cam .modes{flex-direction:column;gap:2px}
+  #cam .modes button{padding:0 10px}
+  #cam .shutterRow{grid-template-columns:auto;grid-template-rows:1fr auto 1fr;padding:6px 0;justify-items:center}
+  #cam .thumb{order:2;align-self:end}
+  #cam .round{order:-1;align-self:start}
+  #cam .shutter{width:72px;height:72px}
+  #cam .focal{width:50px;height:50px;bottom:10px}
+  #cam #credit{bottom:10px}
+  [data-side=l] #cam{grid-template-columns:auto minmax(0,1fr) auto}
+  [data-side=l] #cam .ctrl{grid-column:1}
+  [data-side=l] #cam .cbar{grid-column:3}
+  [data-side=l] #cam .pick{order:2}
+  [data-side=l] #cam .round{order:2;align-self:end}
+  [data-side=l] #cam .thumb{order:-1;align-self:start}
+  .sheet{max-height:92svh;padding-left:max(16px,var(--safe-l));padding-right:max(16px,var(--safe-r))}
+  .toast{top:12px}
+}
+@media(orientation:landscape) and (max-height:380px){
+  #cam .cbar .ic{height:40px;min-width:40px}
 }

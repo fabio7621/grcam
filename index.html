@@ -34,13 +34,12 @@
     <div class="grid3" id="grid3" hidden></div>
     <canvas class="hist" id="hist" width="160" height="72" aria-hidden="true"></canvas>
     <span class="chip num" id="info">28mm · 3:2</span>
-    <a class="chip" id="credit" href="https://github.com/RuinDig/Ikebukuro-Tokyo-2024" target="_blank" rel="noopener">範例 © <u>Yuki Uchida · CC BY 4.0</u></a>
+    <a class="chip" id="credit" href="https://github.com/RuinDig/Ikebukuro-Tokyo-2024" target="_blank" rel="noopener">範例 © <u>Yuki Uchida</u> · <u>CC BY 4.0</u></a>
     <div class="rec num" id="rec" hidden>● 00:00</div>
     <div class="count num" id="count" hidden>3</div>
     <button class="focal num" id="bFocal" aria-label="焦段：點一下循環，點兩下跳 120mm，長按看全部"><b id="focalTxt">28</b><small>mm</small></button>
     <div class="fmenu" id="fmenu" hidden role="menu" aria-label="所有焦段"></div>
     <div class="sname" id="sname" aria-hidden="true"><b id="snameT"></b><small id="snameS"></small></div>
-    <div class="dial" id="dial" hidden role="listbox" aria-label="影像風格（長按加入常用）"></div>
     <div class="evpop" id="evpop" hidden>
       <label for="sEv">曝光</label>
       <input type="range" id="sEv" min="-20" max="20" step="1" aria-describedby="evHint">
@@ -49,15 +48,14 @@
     </div>
   </div>
 
-  <div class="ctrl">
-    <div class="fstrip" id="fstrip" role="toolbar" aria-label="影像風格"></div>
-    <div class="pillRow">
-      <button class="arw" id="sPrev" aria-label="上一個風格">‹</button>
-      <button class="spill" id="spill" aria-expanded="false" aria-controls="dial"><b id="spillName">高對比黑白</b><small>風格</small></button>
-      <button class="arw" id="sNext" aria-label="下一個風格">›</button>
-    </div>
-    <div class="modes" role="tablist" aria-label="拍攝模式">
-      <button role="tab" data-m="photo">照片</button><button role="tab" data-m="video">錄影</button><button role="tab" data-m="tl">縮時</button>
+  <div class="ctrl" id="ctrl">
+    <!-- 手機：平常顯示「風格膠囊＋拍攝模式」，點膠囊換成風格縮圖列（同一塊位置，不蓋住取景窗） -->
+    <div class="pick">
+      <div class="fstrip" id="fstrip" role="toolbar" aria-label="影像風格（長按加入常用）"></div>
+      <button class="spill" id="spill" aria-expanded="false" aria-controls="fstrip" aria-label="影像風格"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><circle cx="15" cy="9" r="5.5"/><circle cx="12" cy="15" r="5.5"/></svg><b id="spillName">高對比黑白</b><svg class="car" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+      <div class="modes" role="tablist" aria-label="拍攝模式">
+        <button role="tab" data-m="photo">照片</button><button role="tab" data-m="video">錄影</button><button role="tab" data-m="tl">縮時</button>
+      </div>
     </div>
     <div class="shutterRow">
       <button class="thumb" id="bLib" aria-label="開啟相簿"><i id="libThumb"></i></button>

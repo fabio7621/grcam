@@ -335,6 +335,7 @@ function drawCam(){
   wctx.drawImage(srcEl(),c[0],c[1],c[2],c[3],0,0,work.width,work.height);
   const I=wctx.getImageData(0,0,work.width,work.height),O=proc(I.data,work.width,work.height,liveP,live?frameN:0);
   vctx.putImageData(new ImageData(O,work.width,work.height),0,0);
+  if(recState&&recState.rc)drawRot(recState.rc,view,recState.rot);
   if(S.hist&&(frameN%4===0||!live))drawHist($('#hist'),O);
   frameN++}
 function loopStart(){if(looping)return;looping=true;requestAnimationFrame(loop)}
@@ -353,49 +354,88 @@ function drawHist(cv,D){
   x.fillStyle='rgba(255,59,59,.9)';if(bins[0]>mx*.5)x.fillRect(0,0,3,h);if(bins[63]>mx*.5)x.fillRect(w-3,0,3,h)}
 
 /* 風格轉盤（相機） */
-function buildStrip(el,getSel,onPick){
-  el.innerHTML=styles().map(s=>`<button class="fi" data-id="${s.id}" aria-pressed="false"><canvas width="96" height="96"></canvas><span>${esc(s.n)}</span></button>`).join('');
+function buildStrip(el,getSel,onPick,list=styles(),fav=[],pre=''){
+  el.innerHTML=pre+list.map(s=>`<button class="fi" data-id="${s.id}" aria-pressed="false"><canvas width="96" height="96"></canvas><span>${fav.includes(s.id)?'★ ':''}${esc(s.n)}</span></button>`).join('');
   el.onclick=e=>{const b=e.target.closest('.fi');if(b)onPick(b.dataset.id)};
   markStrip(el,getSel())}
-function markStrip(el,id,scroll){el.querySelectorAll('.fi').forEach(b=>{const on=b.dataset.id===id;b.setAttribute('aria-pressed',on);if(on&&scroll&&innerWidth<900)b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})})}
+/* 標出選中的風格；scroll=true 平滑捲到中間，'auto' 直接跳過去。只捲縮圖列本身，不會帶動整頁 */
+function markStrip(el,id,scroll){let sel=null;el.querySelectorAll('.fi').forEach(b=>{const on=b.dataset.id===id;b.setAttribute('aria-pressed',on);if(on)sel=b});
+  if(sel&&scroll&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1))
+    el.scrollTo({left:sel.offsetLeft-(el.clientWidth-sel.offsetWidth)/2,top:sel.offsetTop-(el.clientHeight-sel.offsetHeight)/2,behavior:scroll==='auto'?'auto':'smooth'})}
 function thumbsFrom(el,img,sw,sh,base){
   const s=Math.min(sw,sh),T=96,t=canvas(T,T),x=ctx2d(t);x.drawImage(img,(sw-s)/2,(sh-s)/2,s,s,0,0,T,T);const I=x.getImageData(0,0,T,T).data;
   el.querySelectorAll('.fi').forEach(b=>{const cv=b.querySelector('canvas'),P=Object.assign(clone(base||DEF_P),styleParams(b.dataset.id));P.grain=P.grain==='none'?'none':P.grain;
     cv.getContext('2d').putImageData(new ImageData(proc(I,T,T,P,0),T,T),0,0)})}
 function stripThumbs(){const [sw,sh]=srcDims();if(sw)thumbsFrom($('#fstrip'),srcEl(),sw,sh,Object.assign(clone(DEF_P),{ev:S.ev/10}))}
-function pickStyle(id,scroll=true){if(id===S.style)return;S.style=id;saveS();buildLiveP();markStrip($('#fstrip'),id,scroll);markDial(true);flashName();buzz();updInfo()}
+function pickStyle(id,scroll=true){if(id===S.style)return;S.style=id;saveS();buildLiveP();markStrip($('#fstrip'),id,scroll);flashName();buzz();updInfo()}
 function stepStyle(d){const l=dialList(),i=l.findIndex(s=>s.id===S.style);pickStyle(l[(i+d+l.length)%l.length].id)}
-/* 風格轉盤（手機）：常用的排前面，長按加入／移出常用 */
+/* 風格縮圖列（相機）：常用的排前面，長按加入／移出常用。
+   手機上平常收成一顆膠囊，點開後縮圖列取代「膠囊＋模式」那一塊，不蓋住取景窗 */
 const favs=()=>Array.isArray(S.fav)?S.fav:[];
 function dialList(){const l=styles(),f=favs();return[...l.filter(s=>f.includes(s.id)),...l.filter(s=>!f.includes(s.id))]}
-function buildDial(){const f=favs();$('#dial').innerHTML=dialList().map(s=>`<button class="di" role="option" data-id="${s.id}" aria-selected="${s.id===S.style}">${f.includes(s.id)?'★ ':''}${esc(s.n)}</button>`).join('');markDial(false)}
-function markDial(smooth){$$('#dial .di').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===S.style));if($('#dial').hidden)return;const b=$(`#dial .di[data-id="${S.style}"]`);if(b)b.scrollIntoView({inline:'center',block:'nearest',behavior:smooth?'smooth':'auto'})}
-function openDial(on){const d=$('#dial');d.hidden=!on;$('#spill').setAttribute('aria-expanded',on);if(on){$('#evpop').hidden=true;$('#bEv').setAttribute('aria-expanded',false);$('#fmenu').hidden=true;markDial(false)}}
+let lpFired=false;
+function camPick(id){if(lpFired){lpFired=false;return}if(id===S.style){openDial(false);return}pickStyle(id)}
+const CLOSE_BTN='<button class="fclose" aria-label="收起風格列"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+function buildDial(){buildStrip($('#fstrip'),()=>S.style,camPick,dialList(),favs(),CLOSE_BTN);stripThumbs()}
+function openDial(on){const c=$('#ctrl'),sp=$('#spill'),st=$('#fstrip'),hadFocus=st.contains(document.activeElement)||document.activeElement===sp;
+  c.classList.toggle('picking',on);sp.setAttribute('aria-expanded',on);
+  if(on){$('#evpop').hidden=true;$('#bEv').setAttribute('aria-expanded',false);$('#fmenu').hidden=true;markStrip(st,S.style,'auto');
+    if(hadFocus){const b=st.querySelector('.fi[aria-pressed=true]');if(b)b.focus({preventScroll:true})}}
+  else if(hadFocus&&getComputedStyle(sp).display!=='none')sp.focus({preventScroll:true})}
 let nameT=0;
 function flashName(sub){const el=$('#sname');$('#snameT').textContent=styleName(S.style);$('#snameS').textContent=sub||'';el.classList.add('on');clearTimeout(nameT);nameT=setTimeout(()=>el.classList.remove('on'),sub?1800:900)}
-(()=>{let lp=0,lpFired=false;const d=$('#dial');
-  d.addEventListener('pointerdown',e=>{const b=e.target.closest('.di');if(!b)return;lpFired=false;clearTimeout(lp);lp=setTimeout(()=>{lpFired=true;const id=b.dataset.id,f=favs().slice(),i=f.indexOf(id);i<0?f.push(id):f.splice(i,1);S.fav=f;saveS();buildDial();buzz();toast(i<0?`「${styleName(id)}」加入常用，排到最前面`:`「${styleName(id)}」移出常用`)},500)});
+(()=>{let lp=0;const d=$('#fstrip');
+  d.addEventListener('pointerdown',e=>{const b=e.target.closest('.fi');lpFired=false;if(!b)return;clearTimeout(lp);lp=setTimeout(()=>{lpFired=true;const id=b.dataset.id,f=favs().slice(),i=f.indexOf(id);i<0?f.push(id):f.splice(i,1);S.fav=f;saveS();buildDial();buzz();toast(i<0?`「${styleName(id)}」加入常用，排到最前面`:`「${styleName(id)}」移出常用`)},500)});
   ['pointerup','pointerleave','pointercancel'].forEach(t=>d.addEventListener(t,()=>clearTimeout(lp)));
   d.addEventListener('scroll',()=>clearTimeout(lp),{passive:true});
   d.addEventListener('contextmenu',e=>e.preventDefault());
-  d.addEventListener('click',e=>{const b=e.target.closest('.di');if(!b||lpFired){lpFired=false;return}pickStyle(b.dataset.id)})})();
-$('#spill').addEventListener('click',()=>{openDial($('#dial').hidden);buzz()});
-$('#sPrev').addEventListener('click',()=>stepStyle(-1));
-$('#sNext').addEventListener('click',()=>stepStyle(1));
+  d.addEventListener('click',e=>{if(e.target.closest('.fclose')){openDial(false);buzz()}})})();
+$('#spill').addEventListener('click',()=>{openDial(!$('#ctrl').classList.contains('picking'));buzz()});
 /* 曝光：點頂列的數字才展開，停 3 秒自動收起 */
 let evT=0;
 function openEv(on){$('#evpop').hidden=!on;$('#bEv').setAttribute('aria-expanded',on);if(on){openDial(false);armEv()}}
 function armEv(){clearTimeout(evT);evT=setTimeout(()=>openEv(false),3000)}
 $('#bEv').addEventListener('click',()=>{openEv($('#evpop').hidden);buzz()});
 
+/* 轉向
+   1) 頁面跟著轉的時候（一般瀏覽器）：CSS 換成橫向版面，快門留在手機實體底部那一側。
+   2) 頁面沒轉的時候（開了旋轉鎖定、或加到主畫面後鎖直向）：跟內建相機一樣，版面不動、
+      圖示原地轉正，拍出來的照片／影片依手機實際方向轉正。手機方向用陀螺儀判斷。 */
+let devRot=0,devPend=null,devT=0,motionAsked=false,devKnown=false;
+function pageAngle(){const o=typeof window.orientation==='number'?window.orientation:(window.screen.orientation&&window.screen.orientation.angle)||0;return o===270?-90:o}
+/* 手機方向和頁面方向的差：90＝手機逆時針轉了但頁面沒轉，-90＝順時針。倒拿不處理 */
+function residual(){if(!devKnown)return 0;let r=devRot-pageAngle();if(r>180)r-=360;if(r<-180)r+=360;return Math.abs(r)===90?r:0}
+let lastRes=null;
+function applyRot(){const root=document.documentElement,r=residual();root.dataset.side=pageAngle()===-90?'l':'r';root.style.setProperty('--r',r+'deg');
+  if(r!==lastRes){lastRes=r;updInfo()}}
+function onTilt(e){if(e.beta==null||e.gamma==null)return;
+  // 由 beta／gamma 算出「上方」在螢幕平面上的方向：0＝手機直立，90＝右邊朝上（逆時針轉）
+  const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180,x=-Math.sin(g)*Math.cos(b),y=Math.sin(b);
+  if(Math.hypot(x,y)<.5)return;                      // 平放：維持原本方向
+  const t=Math.atan2(x,y)*180/Math.PI,near=a=>Math.abs(((t-a)%360+540)%360-180)<35;  // 留 20° 緩衝，避免在 45° 附近來回跳
+  const n=near(0)?0:near(90)?90:near(-90)?-90:near(180)?180:devPend;
+  if(n===devPend)return;devPend=n;clearTimeout(devT);devT=setTimeout(()=>{devRot=devPend;devKnown=true;applyRot()},devKnown?350:0)}
+function listenTilt(){if(motionAsked)return;motionAsked=true;
+  const D=window.DeviceOrientationEvent;if(!D)return;
+  if(typeof D.requestPermission==='function')D.requestPermission().then(s=>{if(s==='granted')addEventListener('deviceorientation',onTilt)}).catch(()=>{});
+  else addEventListener('deviceorientation',onTilt)}
+/* iOS 要在點擊裡才可以問陀螺儀權限：第一次在相機畫面點東西時問一次 */
+if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')
+  document.addEventListener('click',function ask(e){if(screen!=='cam'&&!e.target.closest('#oCam'))return;document.removeEventListener('click',ask,true);listenTilt()},true);
+else listenTilt();
+const SO=window.screen.orientation;if(SO&&SO.addEventListener)SO.addEventListener('change',applyRot);
+addEventListener('orientationchange',applyRot);addEventListener('resize',applyRot);
+function rotCanvas(c,deg){const o=canvas(c.height,c.width);drawRot(o,c,deg);return o}
+function drawRot(dst,src,deg){const x=dst.getContext('2d');x.setTransform(1,0,0,1,dst.width/2,dst.height/2);x.rotate(deg*Math.PI/180);x.drawImage(src,-src.width/2,-src.height/2);x.setTransform(1,0,0,1,0,0)}
+
 /* 頂列：閃光、定時、比例、直方圖、構圖線 */
 function updInfo(){
-  const [sw,sh]=srcDims();const r=sw&&sh>sw&&S.ratio!=='1:1'?S.ratio.split(':').reverse().join(':'):S.ratio;
-  $('#info').textContent=`${S.focal}mm · ${r}`;$('#spillName').textContent=styleName(S.style);
+  const [sw,sh]=srcDims(),tall=!!sw&&(sh>sw)!==(residual()!==0);const r=tall&&S.ratio!=='1:1'?S.ratio.split(':').reverse().join(':'):S.ratio;
+  $('#info').textContent=`${S.focal}mm · ${r}`;$('#spillName').textContent=styleName(S.style);$('#spill').setAttribute('aria-label','影像風格：'+styleName(S.style));
   const evs=(S.ev>0?'+':S.ev<0?'':'±')+(S.ev/10).toFixed(1);$('#evTxt').textContent=evs;$('#bEv').classList.toggle('on',S.ev!==0);
   $('#focalTxt').textContent=S.focal;$('#ratioTxt').textContent=r;
-  $('#flashTxt').textContent={off:'關',on:'開',torch:'常亮'}[S.flash];$('#bFlash').classList.toggle('on',S.flash!=='off');
-  $('#timerTxt').textContent=S.timer?S.timer+'s':'關';$('#bTimer').classList.toggle('on',!!S.timer);
+  $('#flashTxt').textContent={off:'',on:'開',torch:'常亮'}[S.flash];$('#bFlash').setAttribute('aria-label','閃光燈：'+{off:'關',on:'開',torch:'常亮'}[S.flash]);$('#bFlash').classList.toggle('on',S.flash!=='off');
+  $('#timerTxt').textContent=S.timer?S.timer+'s':'';$('#bTimer').setAttribute('aria-label','定時拍照：'+(S.timer?S.timer+' 秒':'關'));$('#bTimer').classList.toggle('on',!!S.timer);
   $('#bHist').setAttribute('aria-pressed',S.hist);$('#hist').hidden=!S.hist;
   $('#bGrid').setAttribute('aria-pressed',S.grid);$('#grid3').hidden=!S.grid;
   $('#credit').hidden=live;
@@ -417,7 +457,7 @@ $$('.modes button').forEach(b=>b.addEventListener('click',()=>{if(recState)retur
   if(S.mode!=='photo'&&!live)toast(S.mode==='video'?'錄影要先開即時鏡頭（右下角按鈕）':'縮時要先開即時鏡頭（右下角按鈕）')}));
 /* 左右滑取景窗換風格 */
 let swX=null;
-vf.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,.fmenu,.dial,.evpop'))return;swX=[e.clientX,e.clientY,performance.now()]});
+vf.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,.fmenu,.evpop'))return;swX=[e.clientX,e.clientY,performance.now()]});
 vf.addEventListener('pointerup',e=>{if(!swX)return;const dx=e.clientX-swX[0],dy=e.clientY-swX[1];swX=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)stepStyle(dx<0?1:-1);else{$('#fmenu').hidden=true;openDial(false);openEv(false)}});
 
 /* 焦段：點一下循環、點兩下跳 120／13、長按看全部 */
@@ -500,12 +540,13 @@ async function takePhoto(){
   if(useFlash&&front)$('#flash').classList.remove('hold');
   if(useFlash&&caps.torch&&S.flash!=='torch'){try{await track.applyConstraints({advanced:[{torch:false}]})}catch(e){}}
   const fl=$('#flash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');buzz();
-  const blob=await toBlob(cv,'image/jpeg',.95);
+  const rot=residual(),out=rot?rotCanvas(cv,-rot):cv;   // 頁面鎖直向但手機橫拿：照片轉正
+  const blob=await toBlob(out,'image/jpeg',.95);
   const st=live&&track&&track.getSettings?track.getSettings():{};
   const meta=live?{model:deviceModel(),focal:S.focal,iso:st.iso||undefined,exp:st.exposureTime?st.exposureTime/1e6:undefined,evc:S.ev/10||undefined,date:new Date().toISOString()}
                  :{make:'範例',model:'池袋西一番街 · Yuki Uchida',focal:S.focal,evc:S.ev/10||undefined,date:new Date().toISOString()};
   const P=Object.assign(clone(DEF_P),styleParams(S.style),{ev:S.ev/10});
-  const rec={id:uid(),t:Date.now(),type:'photo',blob,w:W,h:H,meta,P,rating:0};
+  const rec={id:uid(),t:Date.now(),type:'photo',blob,w:out.width,h:out.height,meta,P,rating:0};
   rec.thumb=await makeThumb(rec);await DB.put(rec);PHOTOS.unshift(rec);updLibThumb();toast('已存到相簿');
   if(S.direct)exportRec(rec,S.fmt)}
 /* 錄影 */
@@ -514,10 +555,12 @@ async function startVideo(){
   if(!live){openSheet('srcSheet');msg('錄影要先開即時鏡頭。');return}
   if(!window.MediaRecorder||!view.captureStream){toast('這個瀏覽器不支援錄影');return}
   recState={kind:'video',t0:0,chunks:[]};drawCam();
-  const st=view.captureStream(30);
+  let src=view;const rot=-residual();if(rot){src=canvas(view.height,view.width);recState.rc=src;recState.rot=rot;drawRot(src,view,rot)}
+  if(!src.captureStream){recState=null;toast('這個瀏覽器不支援錄影');return}
+  const st=src.captureStream(30);
   try{const a=await navigator.mediaDevices.getUserMedia({audio:true});a.getAudioTracks().forEach(t=>st.addTrack(t));recState.mic=a}catch(e){}
   const mime=pickMime();let mr;try{mr=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:6e6}:{})}catch(e){recState=null;toast('這個瀏覽器不支援錄影');return}
-  recState.mr=mr;recState.mime=mr.mimeType||mime||'video/webm';recState.thumb=view.toDataURL('image/jpeg',.7);
+  recState.mr=mr;recState.mime=mr.mimeType||mime||'video/webm';recState.thumb=src.toDataURL('image/jpeg',.7);
   mr.ondataavailable=e=>{if(e.data&&e.data.size)recState.chunks.push(e.data)};
   mr.onstop=()=>finishVideo();mr.start(1000);recState.t0=Date.now();recUI(true);buzz()}
 async function finishVideo(){
@@ -533,14 +576,14 @@ async function startTL(){
   if(!live){openSheet('srcSheet');msg('縮時要先開即時鏡頭。');return}
   if(!('VideoEncoder' in window)){toast('這個瀏覽器不支援縮時影片（需要 iOS 17／Chrome 94 以上）',3200);return}
   try{await loadScript('vendor/mp4-muxer.js')}catch(e){toast('縮時元件載入失敗');return}
-  drawCam();const w=view.width&~1,h=view.height&~1,tc=canvas(w,h),tx=tc.getContext('2d');
+  drawCam();const rot=-residual(),vw=view.width&~1,vh=view.height&~1,w=rot?vh:vw,h=rot?vw:vh,tc=canvas(w,h),tx=tc.getContext('2d');
   let cfg=null;for(const codec of['avc1.42001f','avc1.4d0028','avc1.640028']){const c={codec,width:w,height:h,bitrate:8e6,framerate:30};try{if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}}catch(e){}}
   if(!cfg){toast('這個瀏覽器不能編碼 MP4 縮時');return}
   const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:w,height:h},fastStart:'in-memory'});
   const enc=new VideoEncoder({output:(ch,m)=>muxer.addVideoChunk(ch,m),error:()=>toast('縮時編碼失敗')});enc.configure(cfg);
   recState={kind:'tl',t0:Date.now(),n:0,muxer,enc,thumb:view.toDataURL('image/jpeg',.7)};
-  const grab=()=>{if(!recState)return;tx.drawImage(view,0,0,w,h);const f=new VideoFrame(tc,{timestamp:recState.n*33333,duration:33333});enc.encode(f,{keyFrame:recState.n%30===0});f.close();recState.n++;recUI(true)};
-  grab();recState.iv=setInterval(grab,S.tl*1000);recUI(true);buzz()}
+  const grab=()=>{if(!recState)return;if(rot)drawRot(tc,view,rot);else tx.drawImage(view,0,0,w,h);const f=new VideoFrame(tc,{timestamp:recState.n*33333,duration:33333});enc.encode(f,{keyFrame:recState.n%30===0});f.close();recState.n++;recUI(true)};
+  grab();recState.thumb=tc.toDataURL('image/jpeg',.7);recState.iv=setInterval(grab,S.tl*1000);recUI(true);buzz()}
 async function finishTL(){
   const r=recState;recState=null;recUI(false);clearInterval(r.iv);
   if(r.n<2){toast('縮時太短，至少要 2 格');return}
@@ -636,7 +679,7 @@ const PANELS={
     const G=E.geo;if(G){const c=canvas(G.width,G.height);c.getContext('2d').putImageData(G,0,0);thumbsFrom(st,c,G.width,G.height,Object.assign(clone(DEF_P),{ev:E.P.ev}))}
     add(p,slider('強度',0,100,1,()=>E.P.k,v=>{E.P.k=v;changed()},v=>v+'%',100));
     add(p,note('存成自訂後，相機和修圖的風格列都會多一個「自訂」，會記住風格、調整、曲線、HSL 和效果。'));
-    add(p,btnRow([1,2,3].map(i=>[`存成自訂 ${i}`,()=>{const c={};COLOR_KEYS.forEach(k=>c[k]=clone(E.P[k]));c.label=styleName(E.P.f)+(E.P.con||E.P.sat||E.P.hsl||E.P.curve.m?' + 調整':'');CUSTOM['c'+i]=c;persist('grcam-custom',CUSTOM);E.P.sid='c'+i;E.P.label='自訂 '+i;buildStrip($('#fstrip'),()=>S.style,pickStyle);buildDial();stripThumbs();setTab('style');toast(`已存成自訂 ${i}`);buzz()}])))},
+    add(p,btnRow([1,2,3].map(i=>[`存成自訂 ${i}`,()=>{const c={};COLOR_KEYS.forEach(k=>c[k]=clone(E.P[k]));c.label=styleName(E.P.f)+(E.P.con||E.P.sat||E.P.hsl||E.P.curve.m?' + 調整':'');CUSTOM['c'+i]=c;persist('grcam-custom',CUSTOM);E.P.sid='c'+i;E.P.label='自訂 '+i;buildDial();setTab('style');toast(`已存成自訂 ${i}`);buzz()}])))},
   adj(p){
     const P=E.P,ss=[
       slider('曝光',-20,20,1,()=>Math.round(P.ev*10),v=>{P.ev=v/10;changed()},v=>(v>0?'+':'')+(v/10).toFixed(1)),
@@ -776,7 +819,7 @@ document.addEventListener('keydown',e=>{
 /* ---------- 13 啟動 ---------- */
 (async()=>{
   if(!styles().some(s=>s.id===S.style))S.style='hicon';
-  buildLiveP();buildStrip($('#fstrip'),()=>S.style,pickStyle);buildDial();updInfo();
+  buildLiveP();buildDial();applyRot();updInfo();
   sample.onload=()=>{camDirty=true;updInfo();stripThumbs();markStrip($('#fstrip'),S.style,true)};
   setTimeout(()=>flashName('左右滑動畫面換風格'),600);
   sample.src='sample.jpg';loopStart();
